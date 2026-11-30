@@ -7,8 +7,7 @@ e-prescriptions, admins see operational analytics built from cleaned data of 4 h
 
 | | |
 |---|---|
-| Live frontend | _add your Vercel URL here_ |
-| Live API | _add your Render URL here_ (`/health`) |
+| Live frontend | https://hospital-platform-umber.vercel.app |
 | Report (Word, for upload) | [`docs/Project_Report.docx`](docs/Project_Report.docx) |
 | Docs | [`docs/API.md`](docs/API.md) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/SCALING.md`](docs/SCALING.md) · [`docs/architecture.png`](docs/architecture.png) |
 
