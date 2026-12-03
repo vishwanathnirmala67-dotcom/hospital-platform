@@ -57,6 +57,7 @@ async function main() {
       const r = await c.query('INSERT INTO doctors (name, specialization, hospital_id) VALUES ($1,$2,$3) RETURNING id', [name, spec, hid]);
       await c.query(`INSERT INTO users (email, password_hash, name, role, doctor_id) VALUES ($1,$2,$3,'doctor',$4)`, [`doctor${i + 1}@clinic.example`, demoHash, name, r.rows[0].id]);
     }
+    await c.query(`INSERT INTO users (email, password_hash, name, role, hospital_id) VALUES ('hospitaladmin1@clinic.example',$1,'Pink City Hospital Admin','hospital_admin',1)`, [demoHash]);
     await c.query(`UPDATE patients SET email='patient@clinic.example' WHERE id=1`);
     const p1 = (await c.query('SELECT id, name FROM patients WHERE id=1')).rows[0];
     await c.query(`INSERT INTO users (email, password_hash, name, role, patient_id) VALUES ('patient@clinic.example',$1,$2,'patient',$3)`, [demoHash, p1.name, p1.id]);
@@ -64,7 +65,7 @@ async function main() {
 
   console.log('Seed complete:', { hospitals: d.hospitals.length, patients: d.patients.length, admissions: d.admissions.length, visits: d.visits.length, labs: d.labs.length, billing: d.billing.length });
   console.log('Data-quality report:', d.quality);
-  console.log(`\nLogins (shown once):\n  admin   ${adminEmail} / ${adminPw}\n  doctors doctor1..4@clinic.example / ${demoPw}\n  patient patient@clinic.example / ${demoPw}`);
+  console.log(`\nLogins (shown once):\n  admin   ${adminEmail} / ${adminPw}\n  doctors doctor1..4@clinic.example / ${demoPw}\n  patient patient@clinic.example / ${demoPw}\n  hospital admin (hospital 1) hospitaladmin1@clinic.example / ${demoPw}`);
   await pool.end();
 }
 main().catch((e) => { console.error(e); process.exit(1); });

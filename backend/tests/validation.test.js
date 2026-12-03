@@ -34,6 +34,15 @@ test('prescription needs at least one medicine', () => {
   assert.equal(S.rxCreate.safeParse({ patientId: 1, diagnosis: 'Fever', medicines: [{ name: 'Paracetamol', dose: '500mg', frequency: 'TID', days: 3 }] }).success, true);
 });
 
+test('hospital + hospital-admin schemas', () => {
+  assert.equal(S.hospitalCreate.safeParse({ name: 'City Care Hospital', totalBeds: '50' }).success, true);
+  assert.equal(S.hospitalCreate.safeParse({ name: 'X', totalBeds: 0 }).success, false);
+  const ok = S.hospitalAdminCreate.safeParse({ name: 'HA', email: 'HA@Example.com', password: 'abcdefg1', hospitalId: '2' });
+  assert.equal(ok.success, true);
+  assert.equal(ok.data.email, 'ha@example.com');
+  assert.equal(S.hospitalAdminCreate.safeParse({ name: 'HA', email: 'ha@x.co', password: 'abcdefg1' }).success, false); // hospitalId required
+});
+
 test('pagination limit is capped', () => {
   assert.equal(S.patientQuery.safeParse({ limit: '1000' }).success, false);
   assert.equal(S.patientQuery.parse({}).limit, 20);

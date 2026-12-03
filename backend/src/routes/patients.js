@@ -6,7 +6,8 @@ const { validate } = require('../middleware/validate');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { HttpError } = require('../middleware/error');
 
-router.use(authenticate);
+const denyHospitalAdmin = (req, res, next) => (req.user.role === 'hospital_admin' ? next(new HttpError(403, 'Hospital admins cannot access medical records')) : next());
+router.use(authenticate, denyHospitalAdmin);
 
 /** Patients may only touch their own record; doctors/admins may read any. */
 const canRead = (req, id) => req.user.role !== 'patient' || req.user.patientId === id;

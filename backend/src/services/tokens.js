@@ -8,7 +8,7 @@ const newRefreshToken = () => crypto.randomBytes(48).toString('base64url');
 
 function signAccess(user) {
   const jwt = require('jsonwebtoken'); // lazy: keeps hashing helpers usable/testable without the dependency
-  return jwt.sign({ role: user.role, patientId: user.patient_id ?? null, doctorId: user.doctor_id ?? null }, config.jwtAccessSecret, {
+  return jwt.sign({ role: user.role, patientId: user.patient_id ?? null, doctorId: user.doctor_id ?? null, hospitalId: user.hospital_id ?? null }, config.jwtAccessSecret, {
     subject: String(user.id), expiresIn: config.accessTtl, algorithm: 'HS256',
   });
 }

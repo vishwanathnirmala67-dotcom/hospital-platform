@@ -9,7 +9,7 @@ function authenticate(req, res, next) {
   if (!token) return next(new HttpError(401, 'Missing access token'));
   try {
     const p = jwt.verify(token, config.jwtAccessSecret, { algorithms: ['HS256'] });
-    req.user = { id: p.sub, role: p.role, patientId: p.patientId ?? null, doctorId: p.doctorId ?? null };
+    req.user = { id: p.sub, role: p.role, patientId: p.patientId ?? null, doctorId: p.doctorId ?? null, hospitalId: p.hospitalId ?? null };
     next();
   } catch {
     next(new HttpError(401, 'Invalid or expired access token'));

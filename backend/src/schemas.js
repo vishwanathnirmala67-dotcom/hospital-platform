@@ -64,6 +64,13 @@ const schemas = {
 
   medicine: z.object({ name: z.string().trim().min(1).max(100), dose: z.string().trim().max(50), frequency: z.string().trim().max(50), days: z.coerce.number().int().min(1).max(365) }),
   rxQuery: z.object({ q: z.string().trim().max(100).optional(), patientId: id.optional(), ...page }),
+  hospitalCreate: z.object({ name: z.string().trim().min(3).max(120), totalBeds: z.coerce.number().int().min(1).max(5000) }),
+  hospitalAdminCreate: z.object({
+    name: z.string().trim().min(2).max(100),
+    email: z.string().trim().toLowerCase().email().max(200),
+    password,
+    hospitalId: id,
+  }),
   dashboardQuery: z.object({ hospitalId: id.optional() }),
 };
 schemas.rxCreate = z.object({

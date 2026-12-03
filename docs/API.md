@@ -55,5 +55,18 @@ Codes: `bad_request 400` · `unauthorized 401` · `forbidden 403` · `not_found 
 |---|---|---|---|
 | GET | `/api/admin/hospitals` · `/api/admin/users` | admin | |
 
+## Hospital admin role (hospital-scoped access)
+A `hospital_admin` login is bound to one hospital (`users.hospital_id`, also carried in the JWT as `hospitalId`).
+
+| Method | Path | Roles | Notes |
+|---|---|---|---|
+| POST | `/api/admin/hospitals` | admin | `name, totalBeds` |
+| POST | `/api/admin/hospital-admins` | admin | `name, email, password, hospitalId` → creates a login limited to that hospital |
+| GET | `/api/admin/dashboard` | admin, hospital_admin | hospital admin is always pinned to their own hospital (`?hospitalId` ignored) |
+| GET | `/api/admin/hospitals` | admin, hospital_admin | hospital admin sees only their own |
+| GET/POST/PATCH/DELETE | `/api/doctors` | hospital_admin | only doctors of their own hospital; new doctors are forced into it |
+| GET / PATCH | `/api/appointments` | hospital_admin | only appointments with their hospital's doctors; may cancel, cannot book |
+| any | `/api/patients`, `/api/prescriptions` | hospital_admin | **403** - medical records are never exposed |
+
 ## Health
 `GET /health` → `{status:"ok"}` (503 if DB unreachable)

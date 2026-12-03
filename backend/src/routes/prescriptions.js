@@ -9,7 +9,8 @@ const { HttpError } = require('../middleware/error');
 const { upload, uploadDir } = require('../middleware/upload');
 const { enqueue } = require('../services/jobs');
 
-router.use(authenticate);
+const denyHospitalAdmin = (req, res, next) => (req.user.role === 'hospital_admin' ? next(new HttpError(403, 'Hospital admins cannot access medical records')) : next());
+router.use(authenticate, denyHospitalAdmin);
 
 const BASE = `SELECT r.id, r.patient_id AS "patientId", p.name AS "patientName", r.doctor_id AS "doctorId", d.name AS "doctorName",
               r.appointment_id AS "appointmentId", r.diagnosis, r.medicines, r.notes, (r.attachment IS NOT NULL) AS "hasAttachment", r.created_at AS "createdAt"

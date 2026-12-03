@@ -18,6 +18,7 @@ const BASE = `SELECT a.id, a.patient_id AS "patientId", p.name AS "patientName",
 function scope(req, where, params) {
   if (req.user.role === 'patient') { params.push(req.user.patientId); where.push(`a.patient_id=$${params.length}`); }
   if (req.user.role === 'doctor') { params.push(req.user.doctorId); where.push(`a.doctor_id=$${params.length}`); }
+  if (req.user.role === 'hospital_admin') { params.push(req.user.hospitalId); where.push(`d.hospital_id=$${params.length}`); }
 }
 
 router.get('/', validate({ query: S.apptQuery }), async (req, res, next) => {
@@ -31,7 +32,7 @@ router.get('/', validate({ query: S.apptQuery }), async (req, res, next) => {
     if (from) { params.push(from); where.push(`a.starts_at >= $${params.length}::date`); }
     if (to) { params.push(to); where.push(`a.starts_at < ($${params.length}::date + 1)`); }
     const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const total = (await query(`SELECT count(*)::int n FROM appointments a ${w}`, params)).rows[0].n;
+    const total = (await query(`SELECT count(*)::int n FROM appointments a JOIN doctors d ON d.id=a.doctor_id ${w}`, params)).rows[0].n;
     params.push(limit, (page - 1) * limit);
     const { rows } = await query(`${BASE} ${w} ORDER BY a.starts_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`, params);
     res.json({ data: rows, page, limit, total });
@@ -53,7 +54,7 @@ router.get('/:id', validate({ params: S.idParam }), async (req, res, next) => {
 router.post('/', validate({ body: S.apptCreate }), async (req, res, next) => {
   try {
     const b = req.body;
-    if (req.user.role === 'doctor') throw new HttpError(403, 'Doctors cannot book appointments');
+    if (req.user.role === 'doctor' || req.user.role === 'hospital_admin') throw new HttpError(403, 'Your role cannot book appointments');
     const patientId = req.user.role === 'patient' ? req.user.patientId : b.patientId;
     if (!patientId) throw new HttpError(422, 'patientId is required', [{ field: 'patientId', message: 'Required' }]);
     const out = await tx(async (c) => {
@@ -73,6 +74,7 @@ router.patch('/:id', validate({ params: S.idParam, body: S.apptUpdate }), async 
     const b = req.body;
     if (req.user.role === 'patient' && b.status && b.status !== 'cancelled') throw new HttpError(403, 'Patients can only cancel appointments');
     if (req.user.role === 'doctor' && (b.startsAt || b.reason !== undefined)) throw new HttpError(403, 'Doctors can only change the status');
+    if (req.user.role === 'hospital_admin' && b.status !== 'cancelled') throw new HttpError(403, 'Hospital admins can only cancel appointments');
     if (cur.status !== 'booked') throw new HttpError(409, `Appointment is already ${cur.status}`);
     const { rows } = await query(
       `UPDATE appointments SET status=COALESCE($1,status), starts_at=COALESCE($2,starts_at), reason=COALESCE($3,reason) WHERE id=$4 RETURNING id`,

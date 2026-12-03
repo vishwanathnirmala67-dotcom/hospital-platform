@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, qs } from '../api.js';
 import { Alert } from '../components/ui.jsx';
+import { useAuth } from '../auth.jsx';
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 
@@ -29,6 +30,8 @@ function Bars({ title, rows, format }) {
 }
 
 export default function AdminDashboard() {
+  const { user } = useAuth();
+  const isHospitalAdmin = user.role === 'hospital_admin';
   const [hospitals, setHospitals] = useState([]);
   const [hospitalId, setHospitalId] = useState('');
   const [d, setD] = useState(null);
@@ -39,12 +42,14 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <h1>Admin dashboard</h1>
+      <h1>{isHospitalAdmin ? `${d?.perHospital?.[0]?.name || 'Hospital'} dashboard` : 'Admin dashboard'}</h1>
       <div className="filters">
-        <select aria-label="Hospital" value={hospitalId} onChange={(e) => setHospitalId(e.target.value)}>
-          <option value="">All hospitals</option>
-          {hospitals.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-        </select>
+        {!isHospitalAdmin && (
+          <select aria-label="Hospital" value={hospitalId} onChange={(e) => setHospitalId(e.target.value)}>
+            <option value="">All hospitals</option>
+            {hospitals.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+          </select>
+        )}
         {d && <small className="muted">As of {d.asOf}</small>}
       </div>
       <Alert>{err}</Alert>

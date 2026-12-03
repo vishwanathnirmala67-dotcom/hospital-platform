@@ -115,6 +115,44 @@ test('API', { skip: !HAS_DB && 'DATABASE_URL not set' }, async (t) => {
     for (const k of ['avgLengthOfStayDays', 'bedOccupancy', 'readmission30']) assert.ok(k in dash.body);
   });
 
+  await t.test('hospital admin is limited to their own hospital', async () => {
+    const admin = await login('admin@t.co');
+    assert.equal((await call('POST', '/api/admin/hospitals', { token: alice.accessToken, body: { name: 'Nope Hospital', totalBeds: 5 } })).status, 403);
+    const h2 = await call('POST', '/api/admin/hospitals', { token: admin.accessToken, body: { name: 'Second Hospital', totalBeds: 20 } });
+    assert.equal(h2.status, 201);
+    const mk = await call('POST', '/api/admin/hospital-admins', { token: admin.accessToken, body: { name: 'HA One', email: 'ha@t.co', password: 'Passw0rdTest', hospitalId: h2.body.id } });
+    assert.equal(mk.status, 201);
+    assert.equal((await call('POST', '/api/admin/hospital-admins', { token: alice.accessToken, body: { name: 'Evil', email: 'evil@t.co', password: 'Passw0rdTest', hospitalId: 1 } })).status, 403);
+
+    const ha = await login('ha@t.co');
+    assert.equal(ha.user.role, 'hospital_admin');
+    assert.equal(ha.user.hospitalId, h2.body.id);
+
+    // dashboard is pinned to their own hospital, whatever they ask for
+    const dash = await call('GET', '/api/admin/dashboard?hospitalId=1', { token: ha.accessToken });
+    assert.equal(dash.status, 200);
+    assert.equal(dash.body.perHospital.length, 1);
+    assert.equal(dash.body.perHospital[0].id, h2.body.id);
+
+    // medical records are off limits
+    assert.equal((await call('GET', '/api/patients', { token: ha.accessToken })).status, 403);
+    assert.equal((await call('GET', `/api/patients/${alice.user.patientId}`, { token: ha.accessToken })).status, 403);
+    assert.equal((await call('GET', '/api/prescriptions', { token: ha.accessToken })).status, 403);
+
+    // doctors: only own hospital is visible/manageable
+    assert.equal((await call('GET', '/api/doctors', { token: ha.accessToken })).body.data.length, 0);
+    const nd = await call('POST', '/api/doctors', { token: ha.accessToken, body: { name: 'Dr. New', specialization: 'ENT', hospitalId: 1, email: 'new@t.co', password: 'Passw0rdTest' } });
+    assert.equal(nd.status, 201);
+    assert.equal(nd.body.hospital_id, h2.body.id); // forced to their own hospital
+    assert.equal((await call('DELETE', `/api/doctors/${d.id}`, { token: ha.accessToken })).status, 404); // hospital 1's doctor
+
+    // appointments: cannot see hospital 1's, cannot book
+    const list = await call('GET', '/api/appointments', { token: ha.accessToken });
+    assert.equal(list.body.total, 0);
+    assert.equal((await call('GET', `/api/appointments/${apptId}`, { token: ha.accessToken })).status, 404);
+    assert.equal((await call('POST', '/api/appointments', { token: ha.accessToken, body: { doctorId: d.id, startsAt: future(9) } })).status, 403);
+  });
+
   await t.test('unknown route -> consistent 404 shape', async () => {
     const r = await call('GET', '/api/nope');
     assert.equal(r.status, 404);

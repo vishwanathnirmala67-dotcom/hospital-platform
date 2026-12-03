@@ -38,7 +38,7 @@ export default function Appointments() {
     try { await api(`/api/appointments/${id}`, { method: 'PATCH', body: { status } }); load(); }
     catch (err) { setMsg({ kind: 'error', text: err.message }); }
   };
-  const canBook = user.role !== 'doctor';
+  const canBook = user.role === 'patient' || user.role === 'admin';
 
   return (
     <>

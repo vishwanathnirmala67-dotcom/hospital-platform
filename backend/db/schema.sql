@@ -30,11 +30,17 @@ CREATE TABLE IF NOT EXISTS users (
   email         TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   name          TEXT NOT NULL,
-  role          TEXT NOT NULL CHECK (role IN ('patient','doctor','admin')),
+  role          TEXT NOT NULL CHECK (role IN ('patient','doctor','admin','hospital_admin')),
   patient_id    INT REFERENCES patients(id) ON DELETE SET NULL,
   doctor_id     INT REFERENCES doctors(id)  ON DELETE SET NULL,
+  hospital_id   INT REFERENCES hospitals(id) ON DELETE SET NULL,   -- set for role = hospital_admin
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Upgrade path for databases created before the hospital_admin role existed (idempotent).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS hospital_id INT REFERENCES hospitals(id) ON DELETE SET NULL;
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('patient','doctor','admin','hospital_admin'));
 
 CREATE TABLE IF NOT EXISTS refresh_tokens (
   id          SERIAL PRIMARY KEY,

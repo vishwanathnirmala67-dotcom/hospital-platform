@@ -11,7 +11,7 @@ const { sha256, newRefreshToken, signAccess, refreshExpiry } = require('../servi
 const logger = require('../logger');
 
 const limiter = rateLimit({ max: process.env.NODE_ENV === 'test' ? 1000 : 20 });
-const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, patientId: u.patient_id, doctorId: u.doctor_id });
+const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, patientId: u.patient_id, doctorId: u.doctor_id, hospitalId: u.hospital_id });
 
 async function issueTokens(user, client = { query }) {
   const refreshToken = newRefreshToken();

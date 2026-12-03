@@ -11,6 +11,7 @@ const Patients = lazy(() => import('./pages/Patients.jsx'));
 const Prescriptions = lazy(() => import('./pages/Prescriptions.jsx'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard.jsx'));
 const Doctors = lazy(() => import('./pages/Doctors.jsx'));
+const Hospitals = lazy(() => import('./pages/Hospitals.jsx'));
 
 function Guard({ roles, children }) {
   const { user, ready } = useAuth();
@@ -22,7 +23,7 @@ function Guard({ roles, children }) {
 
 function Home() {
   const { user } = useAuth();
-  return <Navigate to={user?.role === 'admin' ? '/admin' : '/appointments'} replace />;
+  return <Navigate to={['admin', 'hospital_admin'].includes(user?.role) ? '/admin' : '/appointments'} replace />;
 }
 
 export default function App() {
@@ -34,10 +35,11 @@ export default function App() {
         <Route element={<Guard><Layout /></Guard>}>
           <Route index element={<Home />} />
           <Route path="appointments" element={<Appointments />} />
-          <Route path="prescriptions" element={<Prescriptions />} />
-          <Route path="patients" element={<Patients />} />
-          <Route path="admin" element={<Guard roles={['admin']}><AdminDashboard /></Guard>} />
-          <Route path="doctors" element={<Guard roles={['admin']}><Doctors /></Guard>} />
+          <Route path="prescriptions" element={<Guard roles={['patient', 'doctor', 'admin']}><Prescriptions /></Guard>} />
+          <Route path="patients" element={<Guard roles={['patient', 'doctor', 'admin']}><Patients /></Guard>} />
+          <Route path="admin" element={<Guard roles={['admin', 'hospital_admin']}><AdminDashboard /></Guard>} />
+          <Route path="doctors" element={<Guard roles={['admin', 'hospital_admin']}><Doctors /></Guard>} />
+          <Route path="hospitals" element={<Guard roles={['admin']}><Hospitals /></Guard>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
